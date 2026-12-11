@@ -15,8 +15,10 @@ export function Wordmark({ wrapRef, slideDir }: WordmarkProps) {
   const { vw } = useViewportSize();
 
   const wordRef = useRef<HTMLDivElement>(null);
-  const [renderedText, setRenderedText] = useState(LOOKS[0].collab.toUpperCase());
-  const prevIndexRef = useRef(0);
+  const [renderedText, setRenderedText] = useState(
+    LOOKS[currentIndex].collab.toUpperCase()
+  );
+  const prevIndexRef = useRef(currentIndex);
   const animPhaseRef = useRef<'idle' | 'in'>('idle');
 
   const fitWordmark = () => {

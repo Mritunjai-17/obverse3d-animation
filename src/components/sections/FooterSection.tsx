@@ -1,19 +1,20 @@
 import { useState, type FormEvent } from 'react';
-import { ALL_ARCHIVE_ENTRIES, CURRENCIES, LOOKS } from '@/constants/config';
+import { ALL_ARCHIVE_ENTRIES, CURRENCIES } from '@/constants/config';
 import { useAppStore } from '@/store/useAppStore';
-import type { CurrencyCode } from '@/types';
+import type { CurrencyCode, Department } from '@/types';
 
 export function FooterSection() {
   const currency = useAppStore((s) => s.currency);
   const setCurrency = useAppStore((s) => s.setCurrency);
+  const openDepartment = useAppStore((s) => s.openDepartment);
+  const goHome = useAppStore((s) => s.goHome);
   const openOverlay = useAppStore((s) => s.openOverlay);
   const showToast = useAppStore((s) => s.showToast);
 
   const [email, setEmail] = useState('');
 
-  const scrollToSection = (id: string) => {
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
+  const jumpDepartment = (dept: Department) => {
+    openDepartment(dept);
   };
 
   const handleSubscribe = (e: FormEvent) => {
@@ -41,30 +42,37 @@ export function FooterSection() {
             <button
               type="button"
               className="tlink"
-              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              onClick={() => goHome()}
             >
               Lookbook Hero
             </button>
             <button
               type="button"
               className="tlink"
-              onClick={() => scrollToSection('collections')}
+              onClick={() => jumpDepartment('MEN')}
             >
-              Collaborations (0{LOOKS.length})
+              Men Collection
             </button>
             <button
               type="button"
               className="tlink"
-              onClick={() => scrollToSection('archive')}
+              onClick={() => jumpDepartment('WOMEN')}
             >
-              Archive Pieces ({ALL_ARCHIVE_ENTRIES.length})
+              Women Collection
             </button>
             <button
               type="button"
               className="tlink"
-              onClick={() => scrollToSection('story')}
+              onClick={() => jumpDepartment('KIDS')}
             >
-              Material Story
+              Kids Collection
+            </button>
+            <button
+              type="button"
+              className="tlink"
+              onClick={() => goHome('story')}
+            >
+              Material Story ({ALL_ARCHIVE_ENTRIES.length} pcs)
             </button>
           </div>
         </div>

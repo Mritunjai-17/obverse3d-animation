@@ -11,8 +11,8 @@ export function LookInfo() {
   const introDone = useAppStore((s) => s.introDone);
   const addToBag = useAppStore((s) => s.addToBag);
 
-  const [displayedIdx, setDisplayedIdx] = useState(0);
-  const prevIdxRef = useRef(0);
+  const [displayedIdx, setDisplayedIdx] = useState(currentIndex);
+  const prevIdxRef = useRef(currentIndex);
   const animInRef = useRef(false);
 
   const line0Ref = useRef<HTMLSpanElement>(null);

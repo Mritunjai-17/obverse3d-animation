@@ -3,13 +3,27 @@ import { LOOKS } from '@/constants/config';
 import type {
   BagEntry,
   CurrencyCode,
+  Department,
   LookData,
   LookItem,
   OverlayKind,
+  ProductCategory,
   QuickViewState,
 } from '@/types';
 
+export type ActiveView = 'home' | 'department';
+
+function getInitialDepartmentFromHash(): { view: ActiveView; dept: Department } {
+  if (typeof window === 'undefined') return { view: 'home', dept: 'MEN' };
+  const h = window.location.hash.replace('#', '').toUpperCase();
+  if (h === 'MEN' || h === 'WOMEN' || h === 'KIDS') {
+    return { view: 'department', dept: h };
+  }
+  return { view: 'home', dept: 'MEN' };
+}
+
 interface AppState {
+  view: ActiveView;
   currentIndex: number;
   slideDir: number;
   prevCurrency: CurrencyCode;
@@ -25,8 +39,14 @@ interface AppState {
   toastVisible: boolean;
   cursorLabel: string;
   recMode: boolean;
+  activeDepartment: Department;
+  activeSubcategory: 'ALL' | ProductCategory;
 
+  openDepartment: (department: Department, subcategory?: 'ALL' | ProductCategory) => void;
+  goHome: (scrollToId?: string) => void;
+  syncFromHash: () => void;
   setCurrentIndex: (index: number, dir?: number) => void;
+  setSubcategory: (subcategory: 'ALL' | ProductCategory) => void;
   setCurrency: (next: CurrencyCode) => void;
   addToBag: (look: LookData, item: LookItem, color: string, size: string) => void;
   updateBagQty: (index: number, delta: number) => void;
@@ -44,8 +64,10 @@ interface AppState {
 }
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
+const initialRoute = getInitialDepartmentFromHash();
 
 export const useAppStore = create<AppState>((set, get) => ({
+  view: initialRoute.view,
   currentIndex: 0,
   slideDir: 1,
   prevCurrency: 'USD',
@@ -60,12 +82,73 @@ export const useAppStore = create<AppState>((set, get) => ({
   toastMessage: '',
   toastVisible: false,
   cursorLabel: '',
-  recMode: typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('rec'),
+  recMode:
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).has('rec'),
+  activeDepartment: initialRoute.dept,
+  activeSubcategory: 'ALL',
+
+  openDepartment: (department, subcategory = 'ALL') => {
+    if (get().isFullscreen) {
+      document.body.classList.remove('fs');
+    }
+    if (typeof window !== 'undefined') {
+      const targetHash = `#${department.toLowerCase()}`;
+      if (window.location.hash !== targetHash) {
+        window.history.pushState(null, '', targetHash);
+      }
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    }
+    set({
+      view: 'department',
+      activeDepartment: department,
+      activeSubcategory: subcategory,
+      activeOverlay: null,
+      isFullscreen: false,
+    });
+  },
+
+  goHome: (scrollToId) => {
+    if (typeof window !== 'undefined') {
+      if (window.location.hash) {
+        window.history.pushState(
+          null,
+          '',
+          window.location.pathname + window.location.search
+        );
+      }
+    }
+    set({ view: 'home', activeOverlay: null });
+    if (typeof window !== 'undefined') {
+      setTimeout(() => {
+        if (scrollToId) {
+          document.getElementById(scrollToId)?.scrollIntoView({ behavior: 'smooth' });
+        } else {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      }, 60);
+    }
+  },
+
+  syncFromHash: () => {
+    const { view, dept } = getInitialDepartmentFromHash();
+    set({
+      view,
+      activeDepartment: dept,
+      activeSubcategory: 'ALL',
+      activeOverlay: null,
+    });
+    if (view === 'department') {
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    }
+  },
 
   setCurrentIndex: (index, dir = 1) => {
     const n = ((index % LOOKS.length) + LOOKS.length) % LOOKS.length;
     set({ currentIndex: n, slideDir: dir });
   },
+
+  setSubcategory: (activeSubcategory) => set({ activeSubcategory }),
 
   setCurrency: (next) => {
     const prev = get().currency;
@@ -84,7 +167,10 @@ export const useAppStore = create<AppState>((set, get) => ({
       );
       const nextBag = [...state.bag];
       if (existingIdx >= 0) {
-        nextBag[existingIdx] = { ...nextBag[existingIdx], qty: nextBag[existingIdx].qty + 1 };
+        nextBag[existingIdx] = {
+          ...nextBag[existingIdx],
+          qty: nextBag[existingIdx].qty + 1,
+        };
       } else {
         nextBag.push({ look, item, color, size, qty: 1 });
       }

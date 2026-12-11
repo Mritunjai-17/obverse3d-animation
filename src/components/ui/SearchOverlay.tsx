@@ -9,6 +9,7 @@ interface SearchOverlayProps {
 }
 
 export function SearchOverlay({ onGoToLook }: SearchOverlayProps) {
+  const view = useAppStore((s) => s.view);
   const activeOverlay = useAppStore((s) => s.activeOverlay);
   const currentIndex = useAppStore((s) => s.currentIndex);
   const currency = useAppStore((s) => s.currency);
@@ -25,10 +26,11 @@ export function SearchOverlay({ onGoToLook }: SearchOverlayProps) {
   const trimmed = query.trim().toLowerCase();
   const matches = trimmed
     ? ALL_ARCHIVE_ENTRIES.filter(
-        ({ look, item, category }) =>
+        ({ look, item, department, category }) =>
           item.name.toLowerCase().includes(trimmed) ||
           item.color.toLowerCase().includes(trimmed) ||
           look.collab.toLowerCase().includes(trimmed) ||
+          department.toLowerCase().includes(trimmed) ||
           category.toLowerCase().includes(trimmed) ||
           item.desc.toLowerCase().includes(trimmed)
       )
@@ -75,7 +77,7 @@ export function SearchOverlay({ onGoToLook }: SearchOverlayProps) {
           id="searchInput"
           className="search-input"
           type="text"
-          placeholder="Trench, vest, bag, knit…"
+          placeholder="Trench, jeans, kurti, hoodie…"
           autoComplete="off"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -97,9 +99,9 @@ export function SearchOverlay({ onGoToLook }: SearchOverlayProps) {
             data-cur="Open"
             onClick={() => {
               closeOverlays();
-              if (lookIndex !== null && lookIndex !== currentIndex) {
+              if (lookIndex !== null && (view !== 'home' || lookIndex !== currentIndex)) {
                 onGoToLook(lookIndex);
-                setTimeout(() => openQuickView(look, item), TRANSITION_MS + 40);
+                setTimeout(() => openQuickView(look, item), view !== 'home' ? 120 : TRANSITION_MS + 40);
               } else {
                 openQuickView(look, item);
               }

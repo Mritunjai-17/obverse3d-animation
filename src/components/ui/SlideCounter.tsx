@@ -11,7 +11,10 @@ export function SlideCounter() {
   const reel0Ref = useRef<HTMLSpanElement>(null);
   const reel1Ref = useRef<HTMLSpanElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
-  const prevIndexRef = useRef(0);
+  const prevIndexRef = useRef(currentIndex);
+  const initStr = String(currentIndex + 1).padStart(2, '0');
+  const initD0 = Number(initStr[0]);
+  const initD1 = Number(initStr[1]);
 
   // Intro animation
   useEffect(() => {
@@ -22,21 +25,21 @@ export function SlideCounter() {
 
     if (r0) {
       const a = r0.animate(
-        [{ transform: 'translateY(1em)' }, { transform: 'translateY(0em)' }],
+        [{ transform: 'translateY(1em)' }, { transform: `translateY(${-initD0}em)` }],
         { duration: 1000, easing: EASE, fill: 'both' }
       );
       a.onfinish = () => {
-        r0.style.transform = 'translateY(0em)';
+        r0.style.transform = `translateY(${-initD0}em)`;
         a.cancel();
       };
     }
     if (r1) {
       const a = r1.animate(
-        [{ transform: 'translateY(1em)' }, { transform: 'translateY(-1em)' }],
+        [{ transform: 'translateY(1em)' }, { transform: `translateY(${-initD1}em)` }],
         { duration: 1100, delay: 70, easing: EASE, fill: 'both' }
       );
       a.onfinish = () => {
-        r1.style.transform = 'translateY(-1em)';
+        r1.style.transform = `translateY(${-initD1}em)`;
         a.cancel();
       };
     }
@@ -80,14 +83,14 @@ export function SlideCounter() {
       <div className="counter">
         <div className="reels">
           <span className="reel">
-            <span className="reel-col" ref={reel0Ref} style={{ transform: 'translateY(0em)' }}>
+            <span className="reel-col" ref={reel0Ref} style={{ transform: `translateY(${-initD0}em)` }}>
               {DIGITS.map((d) => (
                 <span key={d}>{d}</span>
               ))}
             </span>
           </span>
           <span className="reel">
-            <span className="reel-col" ref={reel1Ref} style={{ transform: 'translateY(-1em)' }}>
+            <span className="reel-col" ref={reel1Ref} style={{ transform: `translateY(${-initD1}em)` }}>
               {DIGITS.map((d) => (
                 <span key={d}>{d}</span>
               ))}

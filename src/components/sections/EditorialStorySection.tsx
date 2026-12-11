@@ -1,7 +1,9 @@
 import { Card3D } from '@/components/motion/Card3D';
 import { ScrollReveal } from '@/components/motion/ScrollReveal';
 import { CropImage } from '@/components/ui/CropImage';
-import { LOOKS, STUDIO_PIECES } from '@/constants/config';
+import { KIDS_STUDIO_PIECES } from '@/data/kids';
+import { MEN_STUDIO_PIECES } from '@/data/men';
+import { WOMEN_STUDIO_PIECES } from '@/data/women';
 import { useAppStore } from '@/store/useAppStore';
 import { formatPrice } from '@/utils/format';
 
@@ -9,25 +11,25 @@ const SPECS = [
   {
     idx: '01',
     title: '3-Layer Storm Membrane',
-    desc: 'Matte ripstop nylon and ePTFE laminates with ultrasonic seam tape across the AK 07 trench, OB 12 anorak, and NH 09 cape.',
+    desc: 'Matte ripstop nylon and ePTFE laminates with ultrasonic seam tape across the VESTRA shells and OB 12 storm anorak.',
   },
   {
     idx: '02',
-    title: 'Modular Webbing & Fidlock Carry',
-    desc: 'Quick-release anodized hardware and 1680D ballistic Cordura storage across the OB 01 vest, OB 04 sling, and MT 11 jumpsuit.',
+    title: 'Tailored Kurtis, Denim & Carry',
+    desc: 'Architectural wide denim, tailored tech kurtis, and 1680D ballistic Cordura slings across Men & Women.',
   },
   {
     idx: '03',
-    title: 'Articulated Patterning & Heavy Gauge Knit',
-    desc: 'Engineered 5-gauge merino-polyamide knitwear, darted cargo trousers, and dual-density Vibram / EVA footwear.',
+    title: 'Junior Utility & Heavy Gauge Knit',
+    desc: 'Kid-proportioned storm parkas, snap hoodies, and reinforced cargo denim alongside 5-gauge merino-polyamide knitwear.',
   },
 ];
 
 const DETAIL_CARDS = [
-  { look: STUDIO_PIECES[0].look, item: STUDIO_PIECES[0].item, label: '01 / Modular Vest — OB 01' },
-  { look: STUDIO_PIECES[1].look, item: STUDIO_PIECES[1].item, label: '02 / Ballistic Sling — OB 04' },
-  { look: STUDIO_PIECES[2].look, item: STUDIO_PIECES[2].item, label: '03 / Heavy Rib Knit — OB 08' },
-  { look: LOOKS[0], item: LOOKS[0].items[0], label: '04 / Storm Trench — AK 07' },
+  { look: WOMEN_STUDIO_PIECES[0].look, item: WOMEN_STUDIO_PIECES[0].item, label: '01 / Women · Bone Storm Jacket — OB 26' },
+  { look: WOMEN_STUDIO_PIECES[2].look, item: WOMEN_STUDIO_PIECES[2].item, label: '02 / Women · Cobalt Kurti — OB 28' },
+  { look: KIDS_STUDIO_PIECES[0].look, item: KIDS_STUDIO_PIECES[0].item, label: '03 / Kids · Colorblock Shell — OB 31' },
+  { look: MEN_STUDIO_PIECES[6].look, item: MEN_STUDIO_PIECES[6].item, label: '04 / Men · Storm Shell — OB 12' },
 ];
 
 export function EditorialStorySection() {

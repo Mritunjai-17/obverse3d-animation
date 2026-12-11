@@ -4,11 +4,15 @@ import { useAppStore } from '@/store/useAppStore';
 import type { CurrencyCode } from '@/types';
 
 export function Navbar() {
+  const view = useAppStore((s) => s.view);
   const currency = useAppStore((s) => s.currency);
   const bag = useAppStore((s) => s.bag);
   const isFullscreen = useAppStore((s) => s.isFullscreen);
   const introDone = useAppStore((s) => s.introDone);
+  const activeDepartment = useAppStore((s) => s.activeDepartment);
   const setCurrency = useAppStore((s) => s.setCurrency);
+  const openDepartment = useAppStore((s) => s.openDepartment);
+  const goHome = useAppStore((s) => s.goHome);
   const openOverlay = useAppStore((s) => s.openOverlay);
   const toggleFullscreen = useAppStore((s) => s.toggleFullscreen);
   const showToast = useAppStore((s) => s.showToast);
@@ -137,13 +141,18 @@ export function Navbar() {
   }, [bagBumpTick, actualBagCount]);
 
   return (
-    <header className={`nav${isScrolled && !isFullscreen ? ' is-scrolled' : ''}`} ref={navRef}>
+    <header
+      className={`nav${isScrolled && !isFullscreen ? ' is-scrolled' : ''}${
+        introDone ? '' : ' is-preintro'
+      }`}
+      ref={navRef}
+    >
       <div className="nav-item logo-box">
         <button
           type="button"
           className="logo"
-          data-cur="Top"
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          data-cur="Home"
+          onClick={() => goHome()}
         >
           OBVERSE
         </button>
@@ -202,6 +211,11 @@ export function Navbar() {
           id="btnFs"
           data-cur="Focus"
           onClick={() => {
+            if (view !== 'home') {
+              goHome();
+              setTimeout(() => toggleFullscreen(), 80);
+              return;
+            }
             if (!isFullscreen && window.scrollY > 0) {
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }
@@ -213,6 +227,33 @@ export function Navbar() {
           </span>
         </button>
       </div>
+
+      <nav className="nav-depts" aria-label="Departments">
+        {(
+          [
+            ['MEN', 'Men'],
+            ['WOMEN', 'Women'],
+            ['KIDS', 'Kids'],
+          ] as const
+        ).map(([dept, label]) => (
+          <div key={dept} className="nav-item">
+            <button
+              type="button"
+              className="tlink"
+              data-cur={label}
+              style={{
+                color:
+                  view === 'department' && activeDepartment === dept
+                    ? 'var(--blue-text)'
+                    : undefined,
+              }}
+              onClick={() => openDepartment(dept)}
+            >
+              {label}
+            </button>
+          </div>
+        ))}
+      </nav>
 
       <div className="nav-right">
         <div className="nav-item" style={{ overflow: 'visible' }}>

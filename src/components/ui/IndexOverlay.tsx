@@ -6,6 +6,7 @@ interface IndexOverlayProps {
 }
 
 export function IndexOverlay({ onSelectLook }: IndexOverlayProps) {
+  const view = useAppStore((s) => s.view);
   const activeOverlay = useAppStore((s) => s.activeOverlay);
   const currentIndex = useAppStore((s) => s.currentIndex);
   const closeOverlays = useAppStore((s) => s.closeOverlays);
@@ -38,7 +39,7 @@ export function IndexOverlay({ onSelectLook }: IndexOverlayProps) {
             data-cur="View"
             onClick={() => {
               closeOverlays();
-              if (i !== currentIndex) onSelectLook(i);
+              if (view !== 'home' || i !== currentIndex) onSelectLook(i);
             }}
           >
             <div className="index-fig-box">

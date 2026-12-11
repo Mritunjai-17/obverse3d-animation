@@ -5,9 +5,9 @@ import { useAppStore } from '@/store/useAppStore';
 export function CollabMark() {
   const currentIndex = useAppStore((s) => s.currentIndex);
   const introDone = useAppStore((s) => s.introDone);
-  const [displayedIdx, setDisplayedIdx] = useState(0);
+  const [displayedIdx, setDisplayedIdx] = useState(currentIndex);
   const markRef = useRef<HTMLDivElement>(null);
-  const prevIdxRef = useRef(0);
+  const prevIdxRef = useRef(currentIndex);
   const animInRef = useRef(false);
 
   useEffect(() => {

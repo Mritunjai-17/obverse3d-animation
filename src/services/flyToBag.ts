@@ -7,7 +7,9 @@ export function launchFlyToBag(
   sourceEl: HTMLElement | null,
   onLand: () => void
 ) {
-  const bagBtn = document.getElementById('btnBag');
+  const qvOpen = document.querySelector('.qv-stage-overlay.is-open');
+  const qvBag = qvOpen ? document.getElementById('qvBagBtn') : null;
+  const bagBtn = qvBag || document.getElementById('btnBag');
   const bagRect = bagBtn
     ? bagBtn.getBoundingClientRect()
     : { left: window.innerWidth - 60, top: 24, width: 40, height: 20 };
@@ -26,21 +28,36 @@ export function launchFlyToBag(
   const clone = document.createElement('div');
   clone.className = 'fly-clone';
 
-  const img = document.createElement('img');
-  img.className = 'crop-img';
-  img.src = item.img || look.img;
-  img.alt = '';
-  if (item.img) {
-    img.style.width = '100%';
-    img.style.height = '100%';
-    img.style.left = '0';
-    img.style.top = '0';
-    img.style.objectFit = 'cover';
+  if (item.tryOn?.packshot) {
+    const { sheet, sheetSize, x, y, w, h } = item.tryOn.packshot;
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'width:100%;height:100%;display:grid;place-items:center;';
+    const box = document.createElement('div');
+    box.style.cssText = `position:relative;aspect-ratio:${w}/${h};width:82%;max-height:86%;overflow:hidden;`;
+    const img = document.createElement('img');
+    img.src = sheet;
+    img.alt = '';
+    img.style.cssText = `position:absolute;left:${(-x / w) * 100}%;top:${(-y / h) * 100}%;width:${(sheetSize / w) * 100}%;height:${(sheetSize / h) * 100}%;max-width:none;pointer-events:none;`;
+    box.appendChild(img);
+    wrap.appendChild(box);
+    clone.appendChild(wrap);
   } else {
-    img.style.width = `${item.z * 0.8 * 100}%`;
-    img.style.transform = `translate(${-item.x * 100}%, ${-item.y * 100}%)`;
+    const img = document.createElement('img');
+    img.className = 'crop-img';
+    img.src = item.img || look.img;
+    img.alt = '';
+    if (item.img) {
+      img.style.width = '100%';
+      img.style.height = '100%';
+      img.style.left = '0';
+      img.style.top = '0';
+      img.style.objectFit = 'cover';
+    } else {
+      img.style.width = `${item.z * 0.8 * 100}%`;
+      img.style.transform = `translate(${-item.x * 100}%, ${-item.y * 100}%)`;
+    }
+    clone.appendChild(img);
   }
-  clone.appendChild(img);
 
   document.body.appendChild(clone);
 
