@@ -83,6 +83,20 @@ export function FooterSection() {
             <button
               type="button"
               className="tlink"
+              onClick={() => openOverlay('style')}
+            >
+              AI Style Match
+            </button>
+            <button
+              type="button"
+              className="tlink"
+              onClick={() => openOverlay('account')}
+            >
+              Account &amp; Orders
+            </button>
+            <button
+              type="button"
+              className="tlink"
               onClick={() => openOverlay('index')}
             >
               Collab Index

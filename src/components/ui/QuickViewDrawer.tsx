@@ -11,26 +11,29 @@ export function QuickViewDrawer() {
   const qvState = useAppStore((s) => s.qvState);
   const currency = useAppStore((s) => s.currency);
   const bag = useAppStore((s) => s.bag);
+  const wishlist = useAppStore((s) => s.wishlist);
   const closeOverlays = useAppStore((s) => s.closeOverlays);
   const openOverlay = useAppStore((s) => s.openOverlay);
+  const openQuickView = useAppStore((s) => s.openQuickView);
+  const setSizeGuideOpen = useAppStore((s) => s.setSizeGuideOpen);
+  const toggleWishlist = useAppStore((s) => s.toggleWishlist);
   const setQvColor = useAppStore((s) => s.setQvColor);
   const setQvSize = useAppStore((s) => s.setQvSize);
   const setQvAdded = useAppStore((s) => s.setQvAdded);
   const addToBag = useAppStore((s) => s.addToBag);
+  const showToast = useAppStore((s) => s.showToast);
 
   const isOpen = activeOverlay === 'qv' && !!qvState;
 
-  // Build the rail collection:
-  // - If item has VESTRA tryOn plates, cycle across the VESTRA try-on capsule (same model, real jacket swap)
-  // - Otherwise cycle across distinct garments in the same department (no repeating identical card)
+  // Group try-on slides by identical basePlate so only the garment swaps on the same model
   const slideEntries: { look: LookData; item: LookItem }[] = useMemo(() => {
     if (!qvState) return [];
     const { item, look } = qvState;
     if (item.tryOn) {
-      return ALL_ARCHIVE_ENTRIES.filter((e) => !!e.item.tryOn).map((e) => ({
-        look: e.look,
-        item: e.item,
-      }));
+      const base = item.tryOn.basePlate;
+      return ALL_ARCHIVE_ENTRIES.filter((e) => e.item.tryOn?.basePlate === base).map(
+        (e) => ({ look: e.look, item: e.item })
+      );
     }
     const dept = item.department ?? 'MEN';
     const sameDept = ALL_ARCHIVE_ENTRIES.filter(
@@ -565,6 +568,27 @@ export function QuickViewDrawer() {
         <div className="qv-top-actions">
           <button
             type="button"
+            className="tlink"
+            data-cur="Share"
+            onClick={() => {
+              const dept = (item.department ?? 'MEN').toLowerCase();
+              const shareUrl = `${window.location.origin}${window.location.pathname}#${dept}/${item.id}`;
+              navigator.clipboard?.writeText(shareUrl).catch(() => {});
+              showToast('Product link copied');
+            }}
+          >
+            Share
+          </button>
+          <button
+            type="button"
+            className="tlink"
+            data-cur={wishlist.includes(item.id) ? 'Saved' : 'Save'}
+            onClick={() => toggleWishlist(item.id, item.name)}
+          >
+            {wishlist.includes(item.id) ? '♥ Saved' : '♡ Save'}
+          </button>
+          <button
+            type="button"
             id="qvBagBtn"
             className="tlink"
             data-cur="Bag"
@@ -689,9 +713,14 @@ export function QuickViewDrawer() {
         {/* Size Grid */}
         <div className="qv-row-head" style={{ marginTop: '14px' }}>
           <span>SIZE</span>
-          <span className={`qv-row-val${sizeError ? ' is-err' : ''}`}>
-            {sizeError ? 'Select a size' : 'Size guide'}
-          </span>
+          <button
+            type="button"
+            className={`qv-row-val tlink${sizeError ? ' is-err' : ''}`}
+            data-cur="Size guide"
+            onClick={() => setSizeGuideOpen(true)}
+          >
+            {sizeError ? 'Select a size' : 'Size guide →'}
+          </button>
         </div>
         <div
           key={shakeTick}
@@ -748,6 +777,62 @@ export function QuickViewDrawer() {
             </p>
           </details>
         </div>
+
+        {/* Complete the Look Cross-Sell Bundle */}
+        {(() => {
+          const dept = item.department ?? 'MEN';
+          const mates = ALL_ARCHIVE_ENTRIES.filter(
+            (e) =>
+              e.department === dept &&
+              e.item.id !== item.id &&
+              e.category !== item.category
+          ).slice(0, 2);
+          if (mates.length === 0) return null;
+          return (
+            <div className="qv-bundle">
+              <div className="qv-bundle-head">
+                <span>COMPLETE THE LOOK</span>
+                <button
+                  type="button"
+                  className="tlink"
+                  style={{ fontSize: '11px' }}
+                  onClick={() => {
+                    mates.forEach((m, i) => {
+                      const defSz =
+                        (m.item.sizes && m.item.sizes[1]) || m.item.sizes?.[0] || 'M';
+                      setTimeout(
+                        () => addToBag(m.look, m.item, m.item.color, defSz),
+                        i * 180
+                      );
+                    });
+                    triggerBagLandBump();
+                  }}
+                >
+                  Add Bundle +
+                </button>
+              </div>
+              <div className="qv-bundle-list">
+                {mates.map((m) => (
+                  <button
+                    key={m.item.id}
+                    type="button"
+                    className="qv-bundle-item"
+                    data-cur="Switch"
+                    onClick={() => openQuickView(m.look, m.item)}
+                  >
+                    <div className="qv-bundle-thumb">
+                      <CropImage look={m.look} item={m.item} multiplier={0.9} />
+                    </div>
+                    <div className="qv-bundle-meta">
+                      <strong>{m.item.name}</strong>
+                      <span>{formatPrice(m.item.price, currency)}</span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
       </div>
 
       {/* Right Rail: Distinct Garments / Packshots */}

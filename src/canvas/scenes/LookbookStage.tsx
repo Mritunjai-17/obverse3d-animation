@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { HoldZoomLens } from '@/canvas/effects/HoldZoomLens';
 import { LookLayer, animateSpotsIn, animateSpotsOut } from '@/canvas/models/LookLayer';
-import { StudioBackdrop3D } from '@/canvas/scenes/StudioBackdrop3D';
 import { Wordmark } from '@/canvas/scenes/Wordmark';
+
+const StudioBackdrop3D = lazy(() =>
+  import('@/canvas/scenes/StudioBackdrop3D').then((m) => ({ default: m.StudioBackdrop3D })),
+);
 import { EASE, LOOKS, OUT, TRANSITION_MS } from '@/constants/config';
 import { useAppStore } from '@/store/useAppStore';
 import type { FigureGeometry } from '@/types';
@@ -355,7 +358,9 @@ export function LookbookStage({ children, stageApiRef }: LookbookStageProps) {
         ref={stageRef}
         onPointerDown={handleStagePointerDown}
       >
-        <StudioBackdrop3D />
+        <Suspense fallback={null}>
+          <StudioBackdrop3D />
+        </Suspense>
         <Wordmark wrapRef={wordmarkWrapRef} slideDir={slideDir} />
 
         <div className="layers" id="layers">

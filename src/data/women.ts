@@ -34,6 +34,10 @@ export const WOMEN_STUDIO_PIECES: {
       category: 'JACKETS',
       sizes: ['XS', 'S', 'M', 'L'],
       desc: '3-layer waterproof cropped storm shell in bone ivory with asymmetric storm collar, sealed matte black zippers, and articulated sleeves.',
+      tryOn: {
+        basePlate: '/images/models/women-base.jpg',
+        wearPlate: '/images/tryon/women-jacket-bone.jpg',
+      },
     },
   },
   {
@@ -76,6 +80,10 @@ export const WOMEN_STUDIO_PIECES: {
       category: 'KURTIS',
       sizes: ['S', 'M', 'L', 'XL'],
       desc: 'Architectural A-line tunic kurti in deep cobalt-navy crepe twill accented with silver-grey geometric neckline embroidery and deep side vents.',
+      tryOn: {
+        basePlate: '/images/models/women-base.jpg',
+        wearPlate: '/images/tryon/women-kurti-cobalt.jpg',
+      },
     },
   },
   {
@@ -118,6 +126,10 @@ export const WOMEN_STUDIO_PIECES: {
       category: 'TOPS',
       sizes: ['XS', 'S', 'M', 'L'],
       desc: 'Fine-gauge warm sand ribbed knit top with architectural asymmetric wrap neckline and contoured waist shaping.',
+      tryOn: {
+        basePlate: '/images/models/women-base.jpg',
+        wearPlate: '/images/tryon/women-top-sand.jpg',
+      },
     },
   },
   {

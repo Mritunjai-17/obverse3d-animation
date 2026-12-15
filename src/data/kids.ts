@@ -34,6 +34,10 @@ export const KIDS_STUDIO_PIECES: {
       category: 'JACKETS',
       sizes: ['4Y', '6Y', '8Y', '10Y'],
       desc: 'Two-tone bone-white and electric cobalt waterproof technical shell jacket built for active wear with sealed zip pockets.',
+      tryOn: {
+        basePlate: '/images/models/kids-base.jpg',
+        wearPlate: '/images/tryon/kids-jacket-cobalt.jpg',
+      },
     },
   },
   {
@@ -76,6 +80,10 @@ export const KIDS_STUDIO_PIECES: {
       category: 'HOODIES',
       sizes: ['4Y', '6Y', '8Y', '10Y'],
       desc: 'Soft heavyweight washed sage-green raglan fleece pullover hoodie with structured double hood and kangaroo pocket.',
+      tryOn: {
+        basePlate: '/images/models/kids-base.jpg',
+        wearPlate: '/images/tryon/kids-hoodie-sage.jpg',
+      },
     },
   },
   {
@@ -118,6 +126,10 @@ export const KIDS_STUDIO_PIECES: {
       category: 'TSHIRTS',
       sizes: ['4Y', '6Y', '8Y', '10Y'],
       desc: 'Breathable organic bone-cream boxy jersey tee finished with a contrast navy chest pocket and shoulder seam stitch.',
+      tryOn: {
+        basePlate: '/images/models/kids-base.jpg',
+        wearPlate: '/images/tryon/kids-tshirt-bone.jpg',
+      },
     },
   },
   {

@@ -1,16 +1,34 @@
-import { useEffect, useRef } from 'react';
+import { Suspense, lazy, useEffect, useRef } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
 import { LoaderIntro } from '@/components/motion/LoaderIntro';
-import { BagDrawer } from '@/components/ui/BagDrawer';
 import { CustomCursor } from '@/components/ui/CustomCursor';
-import { IndexOverlay } from '@/components/ui/IndexOverlay';
 import { QuickViewDrawer } from '@/components/ui/QuickViewDrawer';
-import { SearchOverlay } from '@/components/ui/SearchOverlay';
 import { ToastPill } from '@/components/ui/ToastPill';
 import { useCurrencyAnimation } from '@/hooks/useCurrencyAnimation';
-import { DepartmentPage } from '@/pages/DepartmentPage';
 import { Home } from '@/pages/Home';
 import { useAppStore } from '@/store/useAppStore';
+
+const DepartmentPage = lazy(() =>
+  import('@/pages/DepartmentPage').then((m) => ({ default: m.DepartmentPage })),
+);
+const BagDrawer = lazy(() =>
+  import('@/components/ui/BagDrawer').then((m) => ({ default: m.BagDrawer })),
+);
+const AccountDrawer = lazy(() =>
+  import('@/components/ui/AccountDrawer').then((m) => ({ default: m.AccountDrawer })),
+);
+const StyleMatchDrawer = lazy(() =>
+  import('@/components/ui/StyleMatchDrawer').then((m) => ({ default: m.StyleMatchDrawer })),
+);
+const SearchOverlay = lazy(() =>
+  import('@/components/ui/SearchOverlay').then((m) => ({ default: m.SearchOverlay })),
+);
+const IndexOverlay = lazy(() =>
+  import('@/components/ui/IndexOverlay').then((m) => ({ default: m.IndexOverlay })),
+);
+const SizeGuideModal = lazy(() =>
+  import('@/components/ui/SizeGuideModal').then((m) => ({ default: m.SizeGuideModal })),
+);
 
 export function App() {
   const view = useAppStore((s) => s.view);
@@ -25,9 +43,18 @@ export function App() {
   useCurrencyAnimation();
 
   useEffect(() => {
+    if (window.location.hash) {
+      syncFromHash();
+    }
     const onPop = () => syncFromHash();
     const onEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && useAppStore.getState().activeOverlay) {
+      if (e.key !== 'Escape') return;
+      const state = useAppStore.getState();
+      if (state.sizeGuideOpen) {
+        state.setSizeGuideOpen(false);
+        return;
+      }
+      if (state.activeOverlay) {
         closeOverlays();
       }
     };
@@ -68,7 +95,9 @@ export function App() {
           onNavigateTo={navigateTo}
         />
       ) : (
-        <DepartmentPage />
+        <Suspense fallback={null}>
+          <DepartmentPage />
+        </Suspense>
       )}
 
       <div
@@ -76,9 +105,14 @@ export function App() {
         onClick={closeOverlays}
       />
       <QuickViewDrawer />
-      <BagDrawer />
-      <SearchOverlay onGoToLook={navigateTo} />
-      <IndexOverlay onSelectLook={navigateTo} />
+      <Suspense fallback={null}>
+        <BagDrawer />
+        <AccountDrawer />
+        <StyleMatchDrawer />
+        <SearchOverlay onGoToLook={navigateTo} />
+        <IndexOverlay onSelectLook={navigateTo} />
+        <SizeGuideModal />
+      </Suspense>
       <ToastPill />
       <CustomCursor />
       <LoaderIntro />

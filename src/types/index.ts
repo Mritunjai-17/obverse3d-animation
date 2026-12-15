@@ -1,6 +1,13 @@
 export type CurrencyCode = 'USD' | 'EUR' | 'GBP' | 'JPY';
 export type TagSide = 'left' | 'right';
-export type OverlayKind = 'qv' | 'bag' | 'search' | 'index' | null;
+export type OverlayKind =
+  | 'qv'
+  | 'bag'
+  | 'search'
+  | 'index'
+  | 'account'
+  | 'style'
+  | null;
 export type Department = 'MEN' | 'WOMEN' | 'KIDS';
 
 export type ProductCategory =
@@ -35,7 +42,7 @@ export interface PackshotCrop {
 export interface VestaTryOnMeta {
   basePlate: string;
   wearPlate: string;
-  packshot: PackshotCrop;
+  packshot?: PackshotCrop;
 }
 
 export interface LookItem {
@@ -89,6 +96,29 @@ export interface QuickViewState {
   color: string;
   size: string | null;
   added: boolean;
+}
+
+export interface UserProfile {
+  name: string;
+  email: string;
+  preferredSize: string;
+  address: string;
+  city: string;
+  postal: string;
+}
+
+export interface OrderRecord {
+  id: string;
+  createdAt: string;
+  items: BagEntry[];
+  subtotalUsd: number;
+  discountUsd: number;
+  shippingUsd: number;
+  totalUsd: number;
+  currency: CurrencyCode;
+  method: 'standard' | 'express';
+  recipient: string;
+  city: string;
 }
 
 export interface FigureGeometry {

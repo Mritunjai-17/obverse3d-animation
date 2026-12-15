@@ -15,11 +15,12 @@ export function Navbar() {
   const goHome = useAppStore((s) => s.goHome);
   const openOverlay = useAppStore((s) => s.openOverlay);
   const toggleFullscreen = useAppStore((s) => s.toggleFullscreen);
-  const showToast = useAppStore((s) => s.showToast);
+
+  const actualBagCount = bag.reduce((sum, entry) => sum + entry.qty, 0);
 
   const [currMenuOpen, setCurrMenuOpen] = useState(false);
   const [displayedCode, setDisplayedCode] = useState<CurrencyCode>(currency);
-  const [displayedBagCount, setDisplayedBagCount] = useState(0);
+  const [displayedBagCount, setDisplayedBagCount] = useState(actualBagCount);
   const [displayedFsLabel, setDisplayedFsLabel] = useState('Fullscreen');
   const [bagPulse, setBagPulse] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
@@ -28,8 +29,6 @@ export function Navbar() {
   const currCodeRef = useRef<HTMLSpanElement>(null);
   const bagCountRef = useRef<HTMLSpanElement>(null);
   const fsLabelRef = useRef<HTMLSpanElement>(null);
-
-  const actualBagCount = bag.reduce((sum, entry) => sum + entry.qty, 0);
 
   // Intro drop
   useEffect(() => {
@@ -253,6 +252,16 @@ export function Navbar() {
             </button>
           </div>
         ))}
+        <div className="nav-item">
+          <button
+            type="button"
+            className="tlink"
+            data-cur="AI Match"
+            onClick={() => openOverlay('style')}
+          >
+            Style Match
+          </button>
+        </div>
       </nav>
 
       <div className="nav-right">
@@ -297,7 +306,7 @@ export function Navbar() {
             type="button"
             className="tlink"
             data-cur="Account"
-            onClick={() => showToast('Account — Guest session')}
+            onClick={() => openOverlay('account')}
           >
             Account
           </button>

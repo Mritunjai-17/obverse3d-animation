@@ -187,6 +187,10 @@ export const MEN_STUDIO_PIECES: {
       category: 'JACKETS',
       sizes: ['S', 'M', 'L', 'XL'],
       desc: 'Half-zip alpine storm anorak jacket cut from 3-layer ePTFE micro-porous membrane with articulated hood visor and ultrasonic seam taping.',
+      tryOn: {
+        basePlate: '/images/models/men-base.jpg',
+        wearPlate: '/images/tryon/men-shell.jpg',
+      },
     },
   },
   {
@@ -229,6 +233,10 @@ export const MEN_STUDIO_PIECES: {
       category: 'SHIRTS',
       sizes: ['S', 'M', 'L', 'XL'],
       desc: 'Structured Japanese nylon-cotton overshirt with concealed snap placket, gusseted chest pockets, and laser-perforated back yoke.',
+      tryOn: {
+        basePlate: '/images/models/men-base.jpg',
+        wearPlate: '/images/tryon/men-overshirt.jpg',
+      },
     },
   },
   {
@@ -271,6 +279,10 @@ export const MEN_STUDIO_PIECES: {
       category: 'HOODIES',
       sizes: ['S', 'M', 'L', 'XL'],
       desc: 'Double-faced 480gsm loopback fleece hoodie with structured dual-layer storm hood, kangaroo zip pocket, and cobalt drawcord hardware.',
+      tryOn: {
+        basePlate: '/images/models/men-base.jpg',
+        wearPlate: '/images/tryon/men-hoodie.jpg',
+      },
     },
   },
   {
