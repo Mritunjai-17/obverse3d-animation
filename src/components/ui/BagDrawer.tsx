@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { CropImage } from '@/components/ui/CropImage';
 import { ALL_ARCHIVE_ENTRIES, OUT } from '@/constants/config';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { launchFlyToBag, triggerBagLandBump } from '@/services/flyToBag';
 import { useAppStore } from '@/store/useAppStore';
 import type { OrderRecord } from '@/types';
@@ -40,10 +41,13 @@ export function BagDrawer() {
   const [city, setCity] = useState(profile.city);
   const [postal, setPostal] = useState(profile.postal);
   const [method, setMethod] = useState<'standard' | 'express'>('standard');
+  const [paymentMethod, setPaymentMethod] = useState<'card' | 'upi' | 'apple'>('card');
 
   const bodyRef = useRef<HTMLDivElement>(null);
+  const drawerRef = useRef<HTMLElement>(null);
 
   const isOpen = activeOverlay === 'bag';
+  useFocusTrap(drawerRef, isOpen);
   const count = bag.reduce((sum, entry) => sum + entry.qty, 0);
   const subtotalUsd = bag.reduce((sum, entry) => sum + entry.item.price * entry.qty, 0);
 
@@ -119,6 +123,7 @@ export function BagDrawer() {
     updateProfile({ name, email, address, city, postal });
     const order = placeOrder({
       method,
+      paymentMethod,
       recipient: name,
       city,
       discountUsd,
@@ -130,7 +135,13 @@ export function BagDrawer() {
   };
 
   return (
-    <section className={`drawer${isOpen ? ' is-open' : ''}`} aria-label="Shopping bag">
+    <section
+      ref={drawerRef}
+      role="dialog"
+      aria-modal={isOpen}
+      className={`drawer${isOpen ? ' is-open' : ''}`}
+      aria-label="Shopping bag"
+    >
       <div className="drawer-head">
         <div className="drawer-tabs">
           <button
@@ -333,6 +344,31 @@ export function BagDrawer() {
                   Express ({formatPrice(45, currency)})
                 </button>
               </div>
+
+              <div className="sec-kicker" style={{ marginTop: '18px', marginBottom: '8px' }}>
+                Payment Method (Demo Checkout)
+              </div>
+              <div className="filter-row">
+                {(
+                  [
+                    ['card', 'Card •••• 4242'],
+                    ['upi', 'UPI Instant'],
+                    ['apple', 'Apple Pay'],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`filter-pill${paymentMethod === key ? ' is-active' : ''}`}
+                    onClick={() => setPaymentMethod(key)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <p className="bag-meta" style={{ marginTop: '6px' }}>
+                Simulated checkout for demo testing — stock counts update immediately.
+              </p>
             </form>
           </div>
           <div className="bag-foot">

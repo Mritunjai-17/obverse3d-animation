@@ -1,25 +1,53 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Float, Sparkles } from '@react-three/drei';
-import type { Group } from 'three';
+import type { Group, PointLight } from 'three';
 import { useAppStore } from '@/store/useAppStore';
 
 function ObsidianRig() {
   const groupRef = useRef<Group>(null);
+  const cobaltLightRef = useRef<PointLight>(null);
   const currentIndex = useAppStore((s) => s.currentIndex);
+  const scrollProgressRef = useRef(0);
+
+  useEffect(() => {
+    const updateScroll = () => {
+      const maxScroll = Math.max(
+        1,
+        document.documentElement.scrollHeight - window.innerHeight
+      );
+      scrollProgressRef.current = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+    };
+    updateScroll();
+    window.addEventListener('scroll', updateScroll, { passive: true });
+    return () => window.removeEventListener('scroll', updateScroll);
+  }, []);
 
   useFrame((state, delta) => {
     if (!groupRef.current) return;
-    const targetRotY = currentIndex * 0.55 + state.pointer.x * 0.22;
-    const targetRotX = state.pointer.y * 0.14;
-    groupRef.current.rotation.y += (targetRotY - groupRef.current.rotation.y) * Math.min(1, delta * 2.5);
-    groupRef.current.rotation.x += (targetRotX - groupRef.current.rotation.x) * Math.min(1, delta * 2.5);
+    const scrollT = scrollProgressRef.current;
+    const targetRotY = currentIndex * 0.55 + scrollT * Math.PI * 1.15 + state.pointer.x * 0.22;
+    const targetRotX = state.pointer.y * 0.14 + scrollT * 0.45;
+    const targetZ = -scrollT * 1.25;
+    const targetScale = 1 + Math.sin(scrollT * Math.PI) * 0.18;
+
+    const k = Math.min(1, delta * 3.2);
+    groupRef.current.rotation.y += (targetRotY - groupRef.current.rotation.y) * k;
+    groupRef.current.rotation.x += (targetRotX - groupRef.current.rotation.x) * k;
+    groupRef.current.position.z += (targetZ - groupRef.current.position.z) * k;
+    groupRef.current.scale.setScalar(
+      groupRef.current.scale.x + (targetScale - groupRef.current.scale.x) * k
+    );
+
+    if (cobaltLightRef.current) {
+      cobaltLightRef.current.intensity = 2.4 + scrollT * 1.8;
+    }
   });
 
   return (
     <>
       <ambientLight intensity={0.4} />
-      <pointLight position={[4, 3, 4]} intensity={2.4} color="#1747e6" />
+      <pointLight ref={cobaltLightRef} position={[4, 3, 4]} intensity={2.4} color="#1747e6" />
       <pointLight position={[-4, -3, 2]} intensity={1.2} color="#f4f4f2" />
 
       <group ref={groupRef}>

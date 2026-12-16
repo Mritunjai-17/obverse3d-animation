@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { CropImage } from '@/components/ui/CropImage';
 import { ALL_ARCHIVE_ENTRIES } from '@/constants/config';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useAppStore } from '@/store/useAppStore';
 import { formatPrice } from '@/utils/format';
 
@@ -12,23 +13,40 @@ export function AccountDrawer() {
   const wishlist = useAppStore((s) => s.wishlist);
   const orders = useAppStore((s) => s.orders);
   const currency = useAppStore((s) => s.currency);
+  const apiConnected = useAppStore((s) => s.apiConnected);
   const closeOverlays = useAppStore((s) => s.closeOverlays);
   const updateProfile = useAppStore((s) => s.updateProfile);
+  const signInClient = useAppStore((s) => s.signInClient);
+  const signOutClient = useAppStore((s) => s.signOutClient);
+  const reorderOrder = useAppStore((s) => s.reorderOrder);
   const openQuickView = useAppStore((s) => s.openQuickView);
   const toggleWishlist = useAppStore((s) => s.toggleWishlist);
   const showToast = useAppStore((s) => s.showToast);
 
   const [tab, setTab] = useState<AccountTab>('profile');
+  const [authEmail, setAuthEmail] = useState(profile.email || '');
   const [name, setName] = useState(profile.name);
   const [email, setEmail] = useState(profile.email);
   const [preferredSize, setPreferredSize] = useState(profile.preferredSize);
   const [address, setAddress] = useState(profile.address);
   const [city, setCity] = useState(profile.city);
 
+  const drawerRef = useRef<HTMLElement>(null);
   const isOpen = activeOverlay === 'account';
+  useFocusTrap(drawerRef, isOpen);
   const savedEntries = ALL_ARCHIVE_ENTRIES.filter((e) =>
     wishlist.includes(e.item.id)
   );
+
+  const handleSignIn = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!authEmail.trim() || !authEmail.includes('@')) {
+      showToast('Enter a valid email to sign in');
+      return;
+    }
+    await signInClient(authEmail, name === 'Guest Client' ? undefined : name);
+    setEmail(authEmail.trim().toLowerCase());
+  };
 
   const handleSave = (e: FormEvent) => {
     e.preventDefault();
@@ -37,7 +55,13 @@ export function AccountDrawer() {
   };
 
   return (
-    <section className={`drawer${isOpen ? ' is-open' : ''}`} aria-label="Account">
+    <section
+      ref={drawerRef}
+      role="dialog"
+      aria-modal={isOpen}
+      className={`drawer${isOpen ? ' is-open' : ''}`}
+      aria-label="Account"
+    >
       <div className="drawer-head">
         <div className="drawer-tabs">
           <button
@@ -74,10 +98,49 @@ export function AccountDrawer() {
 
       <div className="drawer-body">
         {tab === 'profile' && (
-          <form className="checkout-form" onSubmit={handleSave}>
-            <div className="sec-kicker" style={{ marginBottom: '6px' }}>
-              Client Profile &amp; Fit
+          <>
+            <div className="account-status-card">
+              <div>
+                <div className="sec-kicker">
+                  {profile.signedIn ? `Signed In · ${profile.clientId || 'Member'}` : 'Guest Session'}
+                </div>
+                <div style={{ fontSize: '13px', marginTop: '4px', fontWeight: 500 }}>
+                  {profile.signedIn ? profile.email : 'Sign in to sync profile & orders'}
+                </div>
+                <div className="bag-meta" style={{ marginTop: '4px' }}>
+                  Storage: {apiConnected ? 'OBVERSE API Connected' : 'Local Browser Sync'}
+                </div>
+              </div>
+              {profile.signedIn && (
+                <button
+                  type="button"
+                  className="filter-pill"
+                  onClick={signOutClient}
+                >
+                  Sign Out
+                </button>
+              )}
             </div>
+
+            {!profile.signedIn && (
+              <form className="promo-form" onSubmit={handleSignIn} style={{ marginBottom: '18px' }}>
+                <input
+                  type="email"
+                  className="drawer-input"
+                  placeholder="Enter email for instant access"
+                  value={authEmail}
+                  onChange={(e) => setAuthEmail(e.target.value)}
+                />
+                <button type="submit" className="filter-pill is-active">
+                  Sign In
+                </button>
+              </form>
+            )}
+
+            <form className="checkout-form" onSubmit={handleSave}>
+              <div className="sec-kicker" style={{ marginBottom: '6px' }}>
+                Client Profile &amp; Fit
+              </div>
             <input
               className="drawer-input"
               placeholder="Full name"
@@ -124,7 +187,8 @@ export function AccountDrawer() {
             <button type="submit" className="checkout-btn" style={{ marginTop: '12px' }}>
               Save Profile →
             </button>
-          </form>
+            </form>
+          </>
         )}
 
         {tab === 'saved' && (
@@ -201,7 +265,8 @@ export function AccountDrawer() {
                   </div>
                   <div className="bag-meta">
                     {order.createdAt} · {order.city} ·{' '}
-                    {order.method === 'express' ? 'Express' : 'Standard'}
+                    {order.method === 'express' ? 'Express' : 'Standard'} ·{' '}
+                    {order.status || 'Confirmed'}
                   </div>
                   <div className="order-items-list">
                     {order.items.map((it) => (
@@ -210,6 +275,14 @@ export function AccountDrawer() {
                       </span>
                     ))}
                   </div>
+                  <button
+                    type="button"
+                    className="tlink"
+                    style={{ fontSize: '11.5px', marginTop: '10px' }}
+                    onClick={() => reorderOrder(order)}
+                  >
+                    Reorder to Bag →
+                  </button>
                 </div>
               ))
             )}

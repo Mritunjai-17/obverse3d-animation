@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { CropImage } from '@/components/ui/CropImage';
 import { ALL_ARCHIVE_ENTRIES } from '@/constants/config';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
+import { requestTryOnComposite } from '@/services/apiClient';
 import { launchFlyToBag, triggerBagLandBump } from '@/services/flyToBag';
 import { useAppStore } from '@/store/useAppStore';
 import type { Department, StudioArchiveEntry } from '@/types';
@@ -14,6 +16,7 @@ interface PhotoAnalysis {
   warmBias: number;
   detectedTone: 'Warm' | 'Cool' | 'Neutral';
   contrastLabel: 'High Contrast' | 'Balanced' | 'Soft Tonal';
+  swatches: string[];
 }
 
 function analyzeUploadedImage(url: string): Promise<PhotoAnalysis> {
@@ -59,11 +62,25 @@ function analyzeUploadedImage(url: string): Promise<PhotoAnalysis> {
         const contrastLabel =
           spread > 180 ? 'High Contrast' : spread > 110 ? 'Balanced' : 'Soft Tonal';
 
+        const samplePts = [
+          [12, 12],
+          [24, 24],
+          [34, 34],
+        ];
+        const swatches = samplePts.map(([sx, sy]) => {
+          const offset = (sy * 48 + sx) * 4;
+          const r = data[offset] ?? 32;
+          const g = data[offset + 1] ?? 36;
+          const b = data[offset + 2] ?? 48;
+          return `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+        });
+
         resolve({
           luminance: Math.round(lumSum / n),
           warmBias: Math.round(warmBias),
           detectedTone,
           contrastLabel,
+          swatches,
         });
       } catch {
         resolve({
@@ -71,6 +88,7 @@ function analyzeUploadedImage(url: string): Promise<PhotoAnalysis> {
           warmBias: 4,
           detectedTone: 'Neutral',
           contrastLabel: 'Balanced',
+          swatches: ['#1d1f26', '#4a5568', '#c4c7ce'],
         });
       }
     };
@@ -80,6 +98,7 @@ function analyzeUploadedImage(url: string): Promise<PhotoAnalysis> {
         warmBias: 4,
         detectedTone: 'Neutral',
         contrastLabel: 'Balanced',
+        swatches: ['#1d1f26', '#4a5568', '#c4c7ce'],
       });
     img.src = url;
   });
@@ -156,12 +175,18 @@ export function StyleMatchDrawer() {
   const [dept, setDept] = useState<Department>('MEN');
   const [occasion, setOccasion] = useState<Occasion>('streetwear');
   const [tonePref, setTonePref] = useState<TonePref>('auto');
+  const [previewEntry, setPreviewEntry] = useState<StudioArchiveEntry | null>(null);
+  const [fitScale, setFitScale] = useState(64);
+  const [fitY, setFitY] = useState(28);
+  const [tryOnNote, setTryOnNote] = useState('');
   const [results, setResults] = useState<{
     entries: StudioArchiveEntry[];
     summary: string;
   } | null>(null);
 
+  const drawerRef = useRef<HTMLElement>(null);
   const isOpen = activeOverlay === 'style';
+  useFocusTrap(drawerRef, isOpen);
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -180,7 +205,13 @@ export function StyleMatchDrawer() {
   };
 
   return (
-    <section className={`drawer${isOpen ? ' is-open' : ''}`} aria-label="AI Style Match">
+    <section
+      ref={drawerRef}
+      role="dialog"
+      aria-modal={isOpen}
+      className={`drawer${isOpen ? ' is-open' : ''}`}
+      aria-label="AI Style Match"
+    >
       <div className="drawer-head">
         <span>AI Style Match · Preview</span>
         <button
@@ -219,6 +250,84 @@ export function StyleMatchDrawer() {
         {analyzing && (
           <div className="bag-meta" style={{ marginTop: '8px' }}>
             Sampling tone and contrast…
+          </div>
+        )}
+
+        {analysis && !analyzing && (
+          <div className="style-analysis-bar">
+            <span className="bag-meta">
+              {analysis.detectedTone} · {analysis.contrastLabel}
+            </span>
+            <div className="style-swatch-row">
+              {analysis.swatches.map((hex, i) => (
+                <span
+                  key={`${hex}-${i}`}
+                  className="style-swatch-chip"
+                  style={{ background: hex }}
+                  title={hex}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {photoUrl && previewEntry && (
+          <div className="style-composite-card">
+            <div className="style-composite-head">
+              <span>Photo Overlay Preview — {previewEntry.item.name}</span>
+              <button
+                type="button"
+                className="tlink"
+                style={{ fontSize: '11px' }}
+                onClick={() => setPreviewEntry(null)}
+              >
+                Close
+              </button>
+            </div>
+            <div className="style-composite-stage">
+              <img src={photoUrl} alt="User portrait" className="style-composite-bg" />
+              <div
+                className="style-composite-garment"
+                style={{
+                  width: `${fitScale}%`,
+                  top: `${fitY}%`,
+                }}
+              >
+                <CropImage
+                  look={previewEntry.look}
+                  item={previewEntry.item}
+                  multiplier={1}
+                  preferPackshot={true}
+                />
+              </div>
+            </div>
+            <div className="style-composite-sliders">
+              <label className="sg-field">
+                <span>Fit Scale ({fitScale}%)</span>
+                <input
+                  type="range"
+                  min={35}
+                  max={95}
+                  value={fitScale}
+                  onChange={(e) => setFitScale(Number(e.target.value))}
+                />
+              </label>
+              <label className="sg-field">
+                <span>Torso Offset ({fitY}%)</span>
+                <input
+                  type="range"
+                  min={8}
+                  max={55}
+                  value={fitY}
+                  onChange={(e) => setFitY(Number(e.target.value))}
+                />
+              </label>
+            </div>
+            {tryOnNote && (
+              <p className="bag-meta" style={{ marginTop: '6px' }}>
+                {tryOnNote}
+              </p>
+            )}
           </div>
         )}
 
@@ -324,7 +433,7 @@ export function StyleMatchDrawer() {
                     <div className="bag-meta">
                       {item.color} · {item.category}
                     </div>
-                    <div className="bag-actions">
+                    <div className="bag-actions" style={{ gap: '12px', justifyContent: 'flex-start' }}>
                       <button
                         type="button"
                         className="tlink"
@@ -333,6 +442,28 @@ export function StyleMatchDrawer() {
                       >
                         {item.tryOn ? 'Try On →' : 'Inspect →'}
                       </button>
+                      {photoUrl && (
+                        <button
+                          type="button"
+                          className="tlink"
+                          style={{ fontSize: '11.5px', color: 'var(--blue-text)' }}
+                          onClick={async () => {
+                            const entry =
+                              results.entries.find((r) => r.item.id === item.id) ?? null;
+                            setPreviewEntry(entry);
+                            const res = await requestTryOnComposite(
+                              item.id,
+                              item.img || look.img
+                            );
+                            setTryOnNote(
+                              res?.message ||
+                                'Adjust scale & torso sliders to preview placement on your photo.'
+                            );
+                          }}
+                        >
+                          Preview on Photo
+                        </button>
+                      )}
                     </div>
                   </div>
                   <div className="bag-right">

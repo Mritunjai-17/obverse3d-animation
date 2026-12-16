@@ -1,6 +1,14 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { ALL_ARCHIVE_ENTRIES, LOOKS } from '@/constants/config';
+import { buildInitialStock } from '@/data/inventory';
+import {
+  checkApiHealth,
+  submitOrderRemote,
+  syncRemoteStock,
+  syncSessionRemote,
+  type StockMap,
+} from '@/services/apiClient';
 import type {
   BagEntry,
   CurrencyCode,
@@ -46,6 +54,8 @@ interface AppState {
   orders: OrderRecord[];
   profile: UserProfile;
   promoCode: string;
+  stock: StockMap;
+  apiConnected: boolean;
   activeOverlay: OverlayKind;
   sizeGuideOpen: boolean;
   qvState: QuickViewState | null;
@@ -71,8 +81,14 @@ interface AppState {
   toggleWishlist: (itemId: string, itemName?: string) => void;
   setPromoCode: (code: string) => void;
   updateProfile: (patch: Partial<UserProfile>) => void;
+  initBackend: () => Promise<void>;
+  signInClient: (email: string, name?: string) => Promise<void>;
+  signOutClient: () => void;
+  reorderOrder: (order: OrderRecord) => void;
+  getItemStock: (itemId: string, size: string) => number;
   placeOrder: (payload: {
     method: 'standard' | 'express';
+    paymentMethod?: 'card' | 'upi' | 'apple';
     recipient: string;
     city: string;
     discountUsd: number;
@@ -93,6 +109,7 @@ interface AppState {
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 const initialRoute = parseHashRoute();
+const defaultStock = buildInitialStock();
 
 export const useAppStore = create<AppState>()(
   persist(
@@ -114,8 +131,11 @@ export const useAppStore = create<AppState>()(
         address: '',
         city: '',
         postal: '',
+        signedIn: false,
       },
       promoCode: '',
+      stock: defaultStock,
+      apiConnected: false,
       activeOverlay: null,
       sizeGuideOpen: false,
       qvState: null,
@@ -224,12 +244,96 @@ export const useAppStore = create<AppState>()(
         }));
       },
 
+      getItemStock: (itemId, size) => {
+        const s = get().stock[itemId]?.[size];
+        return typeof s === 'number' ? s : 6;
+      },
+
+      initBackend: async () => {
+        const health = await checkApiHealth();
+        if (!health?.ok) {
+          set({ apiConnected: false });
+          return;
+        }
+        set({ apiConnected: true });
+        const remoteStock = await syncRemoteStock(get().stock);
+        if (remoteStock && Object.keys(remoteStock).length > 0) {
+          set({ stock: remoteStock });
+        }
+      },
+
+      signInClient: async (email, name) => {
+        const cleanEmail = email.trim().toLowerCase();
+        const fallbackName = name?.trim() || cleanEmail.split('@')[0] || 'Client';
+        const nextProfile: UserProfile = {
+          ...get().profile,
+          email: cleanEmail,
+          name: fallbackName,
+          signedIn: true,
+        };
+        const res = await syncSessionRemote(nextProfile);
+        if (res?.user) {
+          set({
+            apiConnected: true,
+            profile: {
+              ...nextProfile,
+              clientId: res.user.id,
+              name: res.user.name || fallbackName,
+              preferredSize: res.user.preferredSize || nextProfile.preferredSize,
+              address: res.user.address || nextProfile.address,
+              city: res.user.city || nextProfile.city,
+              postal: res.user.postal || nextProfile.postal,
+            },
+          });
+        } else {
+          set({
+            profile: {
+              ...nextProfile,
+              clientId: nextProfile.clientId || `OBV-${Math.floor(100 + Math.random() * 900)}`,
+            },
+          });
+        }
+        get().showToast(`Signed in — ${cleanEmail}`);
+      },
+
+      signOutClient: () => {
+        set((state) => ({
+          profile: {
+            ...state.profile,
+            signedIn: false,
+          },
+        }));
+        get().showToast('Signed out');
+      },
+
+      reorderOrder: (order) => {
+        order.items.forEach((entry) => {
+          get().addToBag(entry.look, entry.item, entry.color, entry.size);
+        });
+        set({ activeOverlay: 'bag' });
+      },
+
       addToBag: (look, item, color, size) => {
-        set((state) => {
-          const existingIdx = state.bag.findIndex(
+        const state = get();
+        const available = state.getItemStock(item.id, size);
+        const currentQty = state.bag
+          .filter((b) => b.item.id === item.id && b.size === size)
+          .reduce((sum, b) => sum + b.qty, 0);
+
+        if (available <= 0) {
+          get().showToast(`Sold out — ${item.name} (${size})`);
+          return;
+        }
+        if (currentQty >= available) {
+          get().showToast(`Only ${available} left in size ${size}`);
+          return;
+        }
+
+        set((prev) => {
+          const existingIdx = prev.bag.findIndex(
             (b) => b.item.id === item.id && b.color === color && b.size === size
           );
-          const nextBag = [...state.bag];
+          const nextBag = [...prev.bag];
           if (existingIdx >= 0) {
             nextBag[existingIdx] = {
               ...nextBag[existingIdx],
@@ -238,23 +342,33 @@ export const useAppStore = create<AppState>()(
           } else {
             nextBag.push({ look, item, color, size, qty: 1 });
           }
-          return { bag: nextBag };
+          return { bag: nextBag, bagBumpTick: prev.bagBumpTick + 1 };
         });
         get().showToast(`Added — ${item.name}, ${size}`);
       },
 
       updateBagQty: (index, delta) => {
-        set((state) => {
-          const nextBag = [...state.bag];
-          const entry = nextBag[index];
-          if (!entry) return state;
-          const newQty = entry.qty + delta;
+        const state = get();
+        const entry = state.bag[index];
+        if (!entry) return;
+        if (delta > 0) {
+          const available = state.getItemStock(entry.item.id, entry.size);
+          if (entry.qty + delta > available) {
+            state.showToast(`Only ${available} left in size ${entry.size}`);
+            return;
+          }
+        }
+        set((prev) => {
+          const nextBag = [...prev.bag];
+          const cur = nextBag[index];
+          if (!cur) return prev;
+          const newQty = cur.qty + delta;
           if (newQty <= 0) {
             nextBag.splice(index, 1);
           } else {
-            nextBag[index] = { ...entry, qty: newQty };
+            nextBag[index] = { ...cur, qty: newQty };
           }
-          return { bag: nextBag, bagBumpTick: state.bagBumpTick + 1 };
+          return { bag: nextBag, bagBumpTick: prev.bagBumpTick + 1 };
         });
       },
 
@@ -284,10 +398,15 @@ export const useAppStore = create<AppState>()(
 
       setPromoCode: (promoCode) => set({ promoCode }),
 
-      updateProfile: (patch) =>
-        set((state) => ({ profile: { ...state.profile, ...patch } })),
+      updateProfile: (patch) => {
+        set((state) => ({ profile: { ...state.profile, ...patch } }));
+        const next = { ...get().profile, ...patch };
+        if (next.email && next.signedIn) {
+          void syncSessionRemote(next);
+        }
+      },
 
-      placeOrder: ({ method, recipient, city, discountUsd, shippingUsd }) => {
+      placeOrder: ({ method, paymentMethod = 'card', recipient, city, discountUsd, shippingUsd }) => {
         const state = get();
         const subtotalUsd = state.bag.reduce(
           (sum, e) => sum + e.item.price * e.qty,
@@ -308,15 +427,34 @@ export const useAppStore = create<AppState>()(
           totalUsd,
           currency: state.currency,
           method,
+          paymentMethod,
+          status: 'Confirmed',
           recipient,
           city,
         };
+
+        const nextStock: StockMap = { ...state.stock };
+        for (const entry of state.bag) {
+          const curMap = { ...(nextStock[entry.item.id] || {}) };
+          const curQty = typeof curMap[entry.size] === 'number' ? curMap[entry.size] : 6;
+          curMap[entry.size] = Math.max(0, curQty - entry.qty);
+          nextStock[entry.item.id] = curMap;
+        }
+
         set((s) => ({
           orders: [order, ...s.orders],
           bag: [],
           promoCode: '',
+          stock: nextStock,
           bagBumpTick: s.bagBumpTick + 1,
         }));
+
+        void submitOrderRemote(order).then((res) => {
+          if (res?.stock) {
+            set({ stock: res.stock, apiConnected: true });
+          }
+        });
+
         return order;
       },
 
@@ -391,6 +529,7 @@ export const useAppStore = create<AppState>()(
         wishlist: state.wishlist,
         orders: state.orders,
         profile: state.profile,
+        stock: state.stock,
       }),
     }
   )

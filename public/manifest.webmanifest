@@ -1,0 +1,16 @@
+{
+  "name": "OBVERSE — Technical Lookbook & Virtual Try-On",
+  "short_name": "OBVERSE",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0c10",
+  "theme_color": "#0b0c10",
+  "description": "3D motion lookbook and technical outerwear storefront for Men, Women, and Kids.",
+  "icons": [
+    {
+      "src": "/images/models/women-base.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}

@@ -3661,3 +3661,261 @@ body.rec .cur-pill {
     grid-template-columns: 1fr;
   }
 }
+
+/* ── 3D GARMENT SPECIMEN VIEWER ── */
+.qv-mode-switch {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.qv-mode-btn {
+  padding: 4px 11px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--mute);
+  transition: background 0.25s var(--out), color 0.25s;
+}
+
+.qv-mode-btn.is-active {
+  background: var(--blue);
+  color: #fff;
+}
+
+.qv-3d-loading {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.gv3d-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 50% 42%, #1d2233 0%, #0d1017 75%);
+  cursor: grab;
+}
+
+.gv3d-root:active {
+  cursor: grabbing;
+}
+
+.gv3d-hud-top {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  z-index: 4;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.gv3d-pills {
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.gv3d-pill {
+  pointer-events: auto;
+  padding: 5px 10px;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(11, 12, 16, 0.72);
+  color: var(--mute);
+  backdrop-filter: blur(8px);
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.gv3d-pill.is-active {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+}
+
+.gv3d-hint {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 4;
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--mute);
+  background: rgba(11, 12, 16, 0.75);
+  border: 1px solid var(--line);
+  padding: 4px 8px;
+  pointer-events: none;
+}
+
+/* ── STOCK AVAILABILITY ON SIZE BOXES ── */
+.size-box {
+  flex-direction: column;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+}
+
+.size-stock-tag {
+  font-style: normal;
+  font-size: 8.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--blue-text);
+  line-height: 1;
+}
+
+.size-box.is-active .size-stock-tag {
+  color: #0b0c10;
+}
+
+.size-box.is-out {
+  opacity: 0.38;
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+
+/* ── ACCOUNT STATUS & PHOTO TRY-ON COMPOSITOR ── */
+.account-status-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.025);
+  border-radius: 2px;
+  margin-bottom: 16px;
+}
+
+.style-analysis-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.style-swatch-row {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.style-swatch-chip {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.style-composite-card {
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px solid var(--blue-text);
+  background: rgba(23, 71, 230, 0.06);
+  border-radius: 3px;
+}
+
+.style-composite-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.style-composite-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: #0d1017;
+  border: 1px solid var(--line);
+}
+
+.style-composite-bg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.style-composite-garment {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  aspect-ratio: 4 / 5;
+  pointer-events: none;
+  mix-blend-mode: lighten;
+  opacity: 0.94;
+}
+
+.style-composite-sliders {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.style-composite-sliders input[type='range'] {
+  accent-color: var(--blue);
+  width: 100%;
+}
+
+/* ── IMAGE SHIMMER & SMOOTH DECODE REVEAL ── */
+.crop-reveal {
+  opacity: 0;
+  transition: opacity 0.48s var(--out);
+}
+
+.crop-reveal.is-loaded {
+  opacity: 1;
+}
+
+.crop-shimmer {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    rgba(255, 255, 255, 0.02) 25%,
+    rgba(91, 134, 255, 0.09) 50%,
+    rgba(255, 255, 255, 0.02) 75%
+  );
+  background-size: 200% 100%;
+  animation: obverseShimmer 1.4s infinite linear;
+  pointer-events: none;
+}
+
+@keyframes obverseShimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .qv-mode-btn {
+    padding: 3px 8px;
+    font-size: 10px;
+  }
+}

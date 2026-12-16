@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useAppStore } from '@/store/useAppStore';
 import type { Department, ProductCategory } from '@/types';
 
@@ -47,6 +48,8 @@ export function SizeGuideModal() {
   const setSizeGuideOpen = useAppStore((s) => s.setSizeGuideOpen);
   const setQvSize = useAppStore((s) => s.setQvSize);
   const showToast = useAppStore((s) => s.showToast);
+  const modalRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(modalRef, sizeGuideOpen);
 
   const defaultTab = getInitialTab(qvState?.item.department, qvState?.item.category);
   const [tab, setTab] = useState<GuideTab>(defaultTab);
@@ -97,7 +100,7 @@ export function SizeGuideModal() {
       aria-label="Size guide and fit finder"
       onClick={() => setSizeGuideOpen(false)}
     >
-      <div className="sg-modal" onClick={(e) => e.stopPropagation()}>
+      <div ref={modalRef} className="sg-modal" onClick={(e) => e.stopPropagation()}>
         <div className="sg-head">
           <div>
             <div className="sec-kicker" style={{ marginBottom: '4px' }}>

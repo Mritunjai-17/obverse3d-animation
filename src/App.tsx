@@ -35,6 +35,7 @@ export function App() {
   const activeOverlay = useAppStore((s) => s.activeOverlay);
   const closeOverlays = useAppStore((s) => s.closeOverlays);
   const syncFromHash = useAppStore((s) => s.syncFromHash);
+  const initBackend = useAppStore((s) => s.initBackend);
   const goHome = useAppStore((s) => s.goHome);
   const setCurrentIndex = useAppStore((s) => s.setCurrentIndex);
 
@@ -43,6 +44,7 @@ export function App() {
   useCurrencyAnimation();
 
   useEffect(() => {
+    void initBackend();
     if (window.location.hash) {
       syncFromHash();
     }

@@ -1,10 +1,16 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CropImage } from '@/components/ui/CropImage';
 import { ALL_ARCHIVE_ENTRIES, LOOKS, SIZES } from '@/constants/config';
 import { launchFlyToBag, triggerBagLandBump } from '@/services/flyToBag';
 import { useAppStore } from '@/store/useAppStore';
 import type { LookData, LookItem } from '@/types';
 import { formatPrice } from '@/utils/format';
+
+const GarmentViewer3D = lazy(() =>
+  import('@/canvas/scenes/GarmentViewer3D').then((m) => ({
+    default: m.GarmentViewer3D,
+  }))
+);
 
 export function QuickViewDrawer() {
   const activeOverlay = useAppStore((s) => s.activeOverlay);
@@ -21,6 +27,7 @@ export function QuickViewDrawer() {
   const setQvSize = useAppStore((s) => s.setQvSize);
   const setQvAdded = useAppStore((s) => s.setQvAdded);
   const addToBag = useAppStore((s) => s.addToBag);
+  const getItemStock = useAppStore((s) => s.getItemStock);
   const showToast = useAppStore((s) => s.showToast);
 
   const isOpen = activeOverlay === 'qv' && !!qvState;
@@ -58,6 +65,7 @@ export function QuickViewDrawer() {
   const [activeSwatch, setActiveSwatch] = useState(0);
   const [sizeError, setSizeError] = useState(false);
   const [shakeTick, setShakeTick] = useState(0);
+  const [viewMode, setViewMode] = useState<'2d' | '3d'>('2d');
 
   const stageRef = useRef<HTMLElement>(null);
   const centerBoxRef = useRef<HTMLDivElement>(null);
@@ -429,6 +437,7 @@ export function QuickViewDrawer() {
   }, [isOpen, scheduleAuto, swapTo, totalSlides]);
 
   const handleWheel = (e: React.WheelEvent<HTMLElement>) => {
+    if (viewMode === '3d') return;
     e.stopPropagation();
     const dy =
       e.deltaMode === 1
@@ -566,6 +575,29 @@ export function QuickViewDrawer() {
         </span>
 
         <div className="qv-top-actions">
+          <div className="qv-mode-switch" role="tablist" aria-label="View mode">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === '2d'}
+              className={`qv-mode-btn${viewMode === '2d' ? ' is-active' : ''}`}
+              onClick={() => setViewMode('2d')}
+            >
+              2D Studio
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === '3d'}
+              className={`qv-mode-btn${viewMode === '3d' ? ' is-active' : ''}`}
+              onClick={() => {
+                setViewMode('3d');
+                pauseEnter();
+              }}
+            >
+              3D Orbit
+            </button>
+          </div>
           <button
             type="button"
             className="tlink"
@@ -612,42 +644,53 @@ export function QuickViewDrawer() {
       <div className="qv-hero-center">
         <div className="qv-pedestal" />
         <div
-          className={`qv-plate-box${isTryOn ? ' is-tryon' : ''}`}
+          className={`qv-plate-box${isTryOn && viewMode === '2d' ? ' is-tryon' : ''}`}
           ref={centerBoxRef}
         >
-          {isTryOn && item.tryOn && (
-            <img
-              className="qv-tryon-img"
-              src={item.tryOn.basePlate}
-              alt=""
-              style={{ zIndex: 0 }}
-            />
-          )}
-
-          {swapPair ? (
-            <>
-              <div className="qv-plate-layer" style={{ zIndex: 1 }}>
-                {renderCenterPlate(slideEntries[swapPair.from] ?? activeEntry)}
-              </div>
-              <div
-                key={swapPair.id}
-                ref={newPlateRef}
-                className="qv-plate-layer"
-                style={{ zIndex: 2, opacity: 0 }}
-              >
-                {renderCenterPlate(slideEntries[swapPair.to] ?? activeEntry)}
-              </div>
-            </>
+          {viewMode === '3d' ? (
+            <Suspense fallback={<div className="qv-3d-loading">Loading 3D Specimen…</div>}>
+              <GarmentViewer3D
+                item={item}
+                colorHex={item.swatches[activeSwatch] || item.swatches[0] || '#1d1f26'}
+              />
+            </Suspense>
           ) : (
-            <div className="qv-plate-layer" style={{ zIndex: 1 }}>
-              {renderCenterPlate(activeEntry)}
-            </div>
-          )}
+            <>
+              {isTryOn && item.tryOn && (
+                <img
+                  className="qv-tryon-img"
+                  src={item.tryOn.basePlate}
+                  alt=""
+                  style={{ zIndex: 0 }}
+                />
+              )}
 
-          <span className="qv-detail-tag">
-            {isTryOn ? 'VIRTUAL TRY-ON' : item.code} · {String(activeIdx + 1).padStart(2, '0')}/
-            {String(totalSlides).padStart(2, '0')}
-          </span>
+              {swapPair ? (
+                <>
+                  <div className="qv-plate-layer" style={{ zIndex: 1 }}>
+                    {renderCenterPlate(slideEntries[swapPair.from] ?? activeEntry)}
+                  </div>
+                  <div
+                    key={swapPair.id}
+                    ref={newPlateRef}
+                    className="qv-plate-layer"
+                    style={{ zIndex: 2, opacity: 0 }}
+                  >
+                    {renderCenterPlate(slideEntries[swapPair.to] ?? activeEntry)}
+                  </div>
+                </>
+              ) : (
+                <div className="qv-plate-layer" style={{ zIndex: 1 }}>
+                  {renderCenterPlate(activeEntry)}
+                </div>
+              )}
+
+              <span className="qv-detail-tag">
+                {isTryOn ? 'VIRTUAL TRY-ON' : item.code} · {String(activeIdx + 1).padStart(2, '0')}/
+                {String(totalSlides).padStart(2, '0')}
+              </span>
+            </>
+          )}
         </div>
       </div>
 
@@ -729,20 +772,29 @@ export function QuickViewDrawer() {
           onPointerEnter={pauseEnter}
           onPointerLeave={pauseLeave}
         >
-          {itemSizes.map((sz) => (
-            <button
-              key={sz}
-              type="button"
-              className={`size-box${size === sz ? ' is-active' : ''}`}
-              data-cur={`Size ${sz}`}
-              onClick={() => {
-                setQvSize(sz);
-                setSizeError(false);
-              }}
-            >
-              {sz}
-            </button>
-          ))}
+          {itemSizes.map((sz) => {
+            const avail = getItemStock(item.id, sz);
+            const isOut = avail <= 0;
+            const isLow = avail > 0 && avail <= 2;
+            return (
+              <button
+                key={sz}
+                type="button"
+                disabled={isOut}
+                className={`size-box${size === sz ? ' is-active' : ''}${isOut ? ' is-out' : ''}`}
+                data-cur={isOut ? 'Sold out' : `Size ${sz}`}
+                onClick={() => {
+                  if (isOut) return;
+                  setQvSize(sz);
+                  setSizeError(false);
+                }}
+              >
+                <span>{sz}</span>
+                {isLow && <em className="size-stock-tag">{avail} left</em>}
+                {isOut && <em className="size-stock-tag">Out</em>}
+              </button>
+            );
+          })}
         </div>
 
         <button

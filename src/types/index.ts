@@ -61,6 +61,7 @@ export interface LookItem {
   category?: ProductCategory;
   sizes?: readonly string[];
   img?: string;
+  modelUrl?: string;
   tryOn?: VestaTryOnMeta;
 }
 
@@ -105,6 +106,8 @@ export interface UserProfile {
   address: string;
   city: string;
   postal: string;
+  signedIn?: boolean;
+  clientId?: string;
 }
 
 export interface OrderRecord {
@@ -117,6 +120,8 @@ export interface OrderRecord {
   totalUsd: number;
   currency: CurrencyCode;
   method: 'standard' | 'express';
+  paymentMethod?: 'card' | 'upi' | 'apple';
+  status?: 'Confirmed' | 'Preparing' | 'Dispatched';
   recipient: string;
   city: string;
 }
